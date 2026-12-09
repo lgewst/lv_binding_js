@@ -21,9 +21,36 @@ const COMPONENTS = path.join(REPO, "src/render/react/components");
 const BASELINE_REV = "b2705e6d51621c149b546a12ed6bfd2acaca2ebb";
 const BASELINE_DIR = path.join(os.tmpdir(), `lvgljs-baseline-${BASELINE_REV.slice(0, 12)}`);
 
+// 얕은 체크아웃에는 기준 커밋이 없다. CI 의 actions/checkout 기본값이 depth 1
+// 이므로, 없으면 그 커밋만 받아 오고 그래도 없으면 할 일을 알려 주고 멈춘다.
+function ensureBaselineRev() {
+  const present = () => {
+    try {
+      execFileSync("git", ["cat-file", "-e", `${BASELINE_REV}^{commit}`],
+        { cwd: REPO, stdio: "ignore" });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (present()) return;
+  try {
+    execFileSync("git", ["fetch", "--no-tags", "--depth=1", "origin", BASELINE_REV],
+      { cwd: REPO, stdio: "ignore" });
+  } catch {
+    // 아래에서 한 번 더 확인하고 안내한다.
+  }
+  if (present()) return;
+  throw new Error([
+    `비교 기준 커밋 ${BASELINE_REV} 이 이 체크아웃에 없다.`,
+    `  git fetch --no-tags --depth=1 origin ${BASELINE_REV}`,
+  ].join("\n"));
+}
+
 // 기준 커밋의 수작업 comp.ts · config.ts 를 한 번 꺼내 둔다. 그 시점의 수작업
 // 컴포넌트는 manual.ts 를 불러오지 않으므로 함께 꺼낼 것이 없다.
 function materializeBaseline(names) {
+  ensureBaselineRev();
   for (const name of names) {
     for (const file of ["comp.ts", "config.ts"]) {
       const out = path.join(BASELINE_DIR, name, file);

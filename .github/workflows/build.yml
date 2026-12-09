@@ -35,6 +35,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
+          # autogen react parity reads the hand-written components out of the
+          # commit before the switch, so this job needs more than a depth-1
+          # checkout. See test/autogen/react_parity.js
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 24
