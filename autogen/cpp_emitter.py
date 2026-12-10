@@ -68,4 +68,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Windows 기본 콘솔 인코딩(cp1252 · cp949)은 한국어를 못 담아서 출력 한 줄에
+    # UnicodeEncodeError 로 죽는다. CMake 가 빌드 중에 부르므로 빌드도 같이 깨진다.
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
     raise SystemExit(main())
